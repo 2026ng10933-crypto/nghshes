@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>도서동아리 프로젝트</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            background-color: #f4f1ea; /* 따뜻한 종이 느낌의 배경색 */
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='#e0dcd3' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        
+        /* 책등(Spine)의 입체감을 위한 CSS */
+        .book-spine {
+            box-shadow: inset 4px 0 10px rgba(0,0,0,0.1), inset -1px 0 2px rgba(255,255,255,0.3);
+            border-radius: 3px 8px 8px 3px;
+            transition: all 0.3s ease;
+        }
+        
+        .book-spine:hover {
+            transform: translateY(-15px) scale(1.02);
+            box-shadow: 0 15px 20px rgba(0,0,0,0.2), inset 4px 0 10px rgba(0,0,0,0.1);
+        }
+
+        /* 책장 나무 느낌 */
+        .shelf {
+            background: linear-gradient(to bottom, #8b5a2b, #6b4226);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        /* 텍스트 세로 쓰기 (책 제목용) */
+        .vertical-text {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+        }
+
+        /* 스크롤바 꾸미기 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c1b49a; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a3957a; 
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col items-center py-10 px-4">
+
+    <!-- 헤더 섹션 -->
+    <header class="text-center mb-12 max-w-3xl w-full bg-white/80 p-8 rounded-2xl shadow-sm backdrop-blur-sm border border-gray-100">
+        <div class="inline-block bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-bold mb-4">
+            📚 부산남고 도서동아리
+        </div>
+        <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 mb-4 leading-tight">
+            독서 프로젝트
+        </h1>
+        <p class="text-lg text-gray-600">
+            책과 함께 성장한 1학년 1학기의 기록들을 모았습니다.<br>
+            아래 책장에서 궁금한 책을 클릭하여 프로젝트 내용을 확인해보세요!
+        </p>
+        
+        <!-- 작게 분리된 기획 의도 버튼 -->
+        <button id="btn-intention" class="mt-6 inline-flex items-center gap-2 px-5 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-bold rounded-full transition-colors shadow-sm border border-stone-200">
+            <span>🧭</span> 기획 의도 보기
+        </button>
+    </header>
+
+    <!-- 인터랙티브 책장 섹션 -->
+    <main class="w-full max-w-4xl relative mt-10">
+        <!-- 책 컨테이너 -->
+        <div class="flex items-end justify-center space-x-2 md:space-x-4 px-4 relative z-10" id="bookshelf-container">
+            <!-- 자바스크립트로 책들이 여기에 추가됩니다. -->
+        </div>
+        
+        <!-- 책장 선반 -->
+        <div class="shelf w-full h-8 rounded-sm relative z-0 mt-[-2px]">
+            <div class="absolute w-full h-2 bg-black/20 bottom-0"></div>
+        </div>
+        <div class="w-full h-16 bg-gradient-to-b from-black/10 to-transparent mx-auto blur-md"></div>
+    </main>
+
+    <!-- 모달(팝업) 창 -->
+    <div id="modal" class="fixed inset-0 bg-black/60 z-50 hidden flex justify-center items-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-[#fdfbf7] w-full max-w-2xl max-h-[80vh] rounded-xl shadow-2xl overflow-hidden flex flex-col transform scale-95 transition-transform duration-300" id="modal-content-box">
+            
+            <!-- 모달 헤더 -->
+            <div class="px-6 py-4 flex justify-between items-center border-b border-gray-200" id="modal-header">
+                <h2 class="text-2xl font-bold flex items-center gap-2" id="modal-title">
+                    <span id="modal-icon">📖</span> 제목
+                </h2>
+                <button id="close-modal" class="text-gray-500 hover:text-gray-800 transition-colors p-2 rounded-full hover:bg-gray-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- 모달 본문 (스크롤 가능) -->
+            <div class="p-6 overflow-y-auto flex-grow text-lg leading-relaxed text-gray-700" id="modal-body">
+                내용이 들어가는 곳입니다.
+            </div>
+            
+            <!-- 모달 푸터 -->
+            <div class="bg-gray-50 px-6 py-4 text-right border-t border-gray-200">
+                <p class="text-sm text-gray-500 italic">부산남고등학교 도서동아리</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 꼬리말 -->
+    <footer class="mt-20 text-gray-500 text-sm text-center">
+        &copy; 2026. All rights reserved. <br>
+        Made for Busan Nam High School Library Club.
+    </footer>
+
+    <script>
+        // 기획 의도 데이터 (책장에서 분리)
+        const intentionData = {
+            title: "프로젝트 기획 의도",
+            icon: "🧭", // 전구에서 나침반 아이콘으로 변경
+            content: `
+                <h3 class="text-xl font-bold mb-3 text-gray-900">왜 이 프로젝트를 시작했을까요?</h3>
+                <p class="mb-4">안녕하세요! 부산남고 도서동아리입니다.</p>
+                <p class="mb-4">평소 도서관에서 시간을 보내는 것을 좋아해 도서동아리에 가입하게 되었습니다. 이번 학기 동안 단순히 책을 읽는 것을 넘어, 책 속의 메시지를 현실로 가져오고 친구들과 나누고 싶어 이 프로젝트를 기획했습니다.</p>
+                <p class="mb-4">특히 청소년의 진로와 심리를 다룬 문학 작품들을 중심으로 읽고, 그 안에서 우리만의 해답을 찾아가는 과정을 담았습니다.</p>
+                <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200 mt-6">
+                    <p class="font-bold text-yellow-800">📌 주요 목표</p>
+                    <ul class="list-disc pl-5 mt-2 text-yellow-900 space-y-1 text-base">
+                        <li>한 달에 2권 이상 심도 있는 독서 및 서평 작성</li>
+                        <li>동아리 부원들과의 주 1회 독서 토론</li>
+                        <li>학교 도서관 추천 도서 큐레이션 활동</li>
+                    </ul>
+                </div>
+            `
+        };
+
+        // 책장에 꽂힐 프로젝트 데이터 (책 추가 및 책별 토론 활동 포함)
+        const projectData = [
+            {
+                id: 1,
+                title: "아몬드 (손원평 저)",
+                shortTitle: "아몬드",
+                color: "bg-blue-900",
+                height: "h-64",
+                icon: "📖",
+                coverUrl: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=400&auto=format&fit=crop", 
+                content: `
+                    <h3 class="text-xl font-bold mb-3 text-gray-900">공감의 의미에 대해 다시 생각하다</h3>
+                    <p class="text-base mb-4">감정을 느끼지 못하는 소년 윤재의 이야기를 통해, 우리가 당연하게 여기는 '공감'이 얼마나 위대하고 소중한 능력인지 깨달았습니다.</p>
+                    <p class="text-base mb-4">타인의 아픔에 진심으로 다가가는 방법을 배웠으며, 동아리 친구들과 '진정한 공감이란 무엇인가'에 대해 깊이 있는 토론을 나눌 수 있었던 책입니다.</p>
+                    
+                    <div class="bg-blue-50 p-4 rounded-lg mt-4 border border-blue-100">
+                        <p class="font-bold text-blue-800 text-sm">💡 인상 깊은 구절</p>
+                        <p class="text-blue-900 italic mt-2">"구할 수 없는 인간이란 없다. 구하려는 노력을 그만두는 사람들이 있을 뿐이다."</p>
+                    </div>
+
+                    <div class="bg-gray-100 rounded-lg p-5 mt-6 border border-gray-200">
+                        <h4 class="font-bold text-gray-800 mb-3 flex items-center gap-2">🗣️ 동아리 토론: 진정한 공감은 학습될 수 있는가?</h4>
+                        <p class="text-base mb-3"><strong class="text-blue-700">나의 의견:</strong> 윤재가 주변 사람들의 관심과 교육을 통해 조금씩 변화해 나가는 것처럼, 선천적인 능력이 부족하더라도 지속적인 관심과 교육을 통해 공감 능력을 기를 수 있다고 생각합니다.</p>
+                        <p class="text-base"><strong class="text-blue-700">인상 깊은 친구의 의견:</strong> 진정한 공감은 머리로 배우는 것이 아니라 마음으로 느껴야 하는 것이기 때문에, 학습된 공감은 한계가 있을 수 있다는 의견도 흥미로웠습니다.</p>
+                    </div>
+                `
+            },
+            {
+                id: 2,
+                title: "데미안 (헤르만 헤세 저)",
+                shortTitle: "데미안",
+                color: "bg-indigo-800",
+                height: "h-60",
+                icon: "📖",
+                coverUrl: "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?q=80&w=400&auto=format&fit=crop", 
+                content: `
+                    <h3 class="text-xl font-bold mb-3 text-gray-900">알에서 깨어나기 위한 투쟁</h3>
+                    <p class="text-base mb-4">고등학생이 되어 진로에 대해 고민이 많던 시기에 이 책을 만났습니다.</p>
+                    <p class="text-base mb-4">자신의 내면을 탐구하고 독립적인 자아를 찾아가는 싱클레어의 모습에서 많은 위로와 용기를 얻었습니다. 남들의 시선에 얽매이지 않고 나만의 길을 가야겠다는 다짐을 하게 되었습니다.</p>
+                    
+                    <div class="bg-indigo-50 p-4 rounded-lg mt-4 border border-indigo-100">
+                        <p class="font-bold text-indigo-800 text-sm">💡 인상 깊은 구절</p>
+                        <p class="text-indigo-900 italic mt-2">"새는 알에서 빠져나오려고 투쟁한다. 알은 세계다. 태어나려는 자는 하나의 세계를 깨뜨려야 한다."</p>
+                    </div>
+
+                    <div class="bg-gray-100 rounded-lg p-5 mt-6 border border-gray-200">
+                        <h4 class="font-bold text-gray-800 mb-3 flex items-center gap-2">🗣️ 동아리 토론: 현대 사회에서 '알을 깬다'는 것은 무엇일까?</h4>
+                        <p class="text-base mb-3"><strong class="text-indigo-700">나의 의견:</strong> 부모님이나 사회가 정해놓은 '성공의 기준(좋은 대학, 안정적인 직장)'에서 벗어나, 내가 진짜 하고 싶은 일을 찾아 나서는 과정 자체가 알을 깨는 것이라고 생각합니다.</p>
+                        <p class="text-base"><strong class="text-indigo-700">인상 깊은 친구의 의견:</strong> 알을 깨는 것은 거창한 것이 아니라, 매일 반복되는 나쁜 습관 하나를 고치는 것에서부터 시작한다는 의견이 와닿았습니다.</p>
+                    </div>
+                `
+            },
+            {
+                id: 3,
+                title: "1984 (조지 오웰 저)",
+                shortTitle: "1984",
+                color: "bg-red-900",
+                height: "h-72",
+                icon: "📖",
+                coverUrl: "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=400&auto=format&fit=crop", 
+                content: `
+                    <h3 class="text-xl font-bold mb-3 text-gray-900">자유와 감시에 대한 섬뜩한 경고</h3>
+                    <p class="text-base mb-4">'빅 브라더'가 모든 것을 통제하는 디스토피아 사회를 생생하게 그려낸 책입니다.</p>
+                    <p class="text-base mb-4">언어를 통제하여 사람들의 사고까지 제한하려는 당의 모습이 특히 소름 끼쳤습니다. 당연하게 누리고 있는 자유의 소중함과 비판적 사고의 필요성을 뼈저리게 느꼈습니다.</p>
+                    
+                    <div class="bg-red-50 p-4 rounded-lg mt-4 border border-red-100">
+                        <p class="font-bold text-red-800 text-sm">💡 인상 깊은 구절</p>
+                        <p class="text-red-900 italic mt-2">"과거를 지배하는 자는 미래를 지배한다. 현재를 지배하는 자는 과거를 지배한다."</p>
+                    </div>
+
+                    <div class="bg-gray-100 rounded-lg p-5 mt-6 border border-gray-200">
+                        <h4 class="font-bold text-gray-800 mb-3 flex items-center gap-2">🗣️ 동아리 토론: 현대 사회에도 '빅 브라더'는 존재하는가?</h4>
+                        <p class="text-base mb-3"><strong class="text-red-700">나의 의견:</strong> 스마트폰 알고리즘, CCTV, 정보 수집 등을 통해 우리도 모르는 사이에 감시당하고 통제당하고 있을지도 모른다는 점에서 형태만 바뀐 빅 브라더가 존재한다고 봅니다.</p>
+                        <p class="text-base"><strong class="text-red-700">인상 깊은 친구의 의견:</strong> 기술 발전이 주는 편리함을 무조건 감시로 볼 수는 없으며, 제도를 통해 개인정보를 어떻게 보호할 것인가가 더 중요하다는 현실적인 지적이 있었습니다.</p>
+                    </div>
+                `
+            },
+            {
+                id: 4,
+                title: "페스트 (알베르 카뮈 저)",
+                shortTitle: "페스트",
+                color: "bg-stone-800",
+                height: "h-64",
+                icon: "📖",
+                coverUrl: "https://images.unsplash.com/photo-1605369572399-05d8d64a0f6e?q=80&w=400&auto=format&fit=crop", 
+                content: `
+                    <h3 class="text-xl font-bold mb-3 text-gray-900">절망 속에서 피어나는 연대</h3>
+                    <p class="text-base mb-4">전염병으로 봉쇄된 도시 오랑에서 각자의 방식으로 재난에 맞서는 사람들의 이야기입니다.</p>
+                    <p class="text-base mb-4">묵묵히 환자들을 치료하는 의사 리유의 모습에서, 부조리한 현실 속에서도 포기하지 않고 자신의 임무를 다하는 인간의 숭고함을 엿볼 수 있었습니다.</p>
+                    
+                    <div class="bg-stone-100 p-4 rounded-lg mt-4 border border-stone-200">
+                        <p class="font-bold text-stone-800 text-sm">💡 인상 깊은 구절</p>
+                        <p class="text-stone-900 italic mt-2">"페스트와 싸우는 유일한 방법은 성실성입니다... 내 경우엔 그것이 내 직분을 완수하는 것이라고 알고 있습니다."</p>
+                    </div>
+
+                    <div class="bg-gray-100 rounded-lg p-5 mt-6 border border-gray-200">
+                        <h4 class="font-bold text-gray-800 mb-3 flex items-center gap-2">🗣️ 동아리 토론: 재난 상황에서 연대란 어떤 힘을 발휘하는가?</h4>
+                        <p class="text-base mb-3"><strong class="text-stone-700">나의 의견:</strong> 혼자서는 이겨낼 수 없는 거대한 재난 앞에서도, 각자가 자신의 자리에서 할 수 있는 작은 성실함을 모을 때 비로소 희망을 만들어낼 수 있다고 생각합니다.</p>
+                        <p class="text-base"><strong class="text-stone-700">인상 깊은 친구의 의견:</strong> 연대도 중요하지만, 그 과정에서 소외되거나 희생되는 약자들이 없는지 살피는 제도의 역할이 필수적이라는 의견을 나누었습니다.</p>
+                    </div>
+                `
+            }
+        ];
+
+        // 책장 렌더링
+        const bookshelfContainer = document.getElementById('bookshelf-container');
+
+        projectData.forEach((book) => {
+            // 책 엘리먼트 생성
+            const bookElement = document.createElement('div');
+            bookElement.className = `book-spine ${book.color} ${book.height} w-16 md:w-20 cursor-pointer flex items-center justify-center relative overflow-hidden border border-black/20`;
+            
+            // 책 제목 (세로)
+            bookElement.innerHTML = `
+                <div class="absolute top-2 w-full text-center text-white/50 text-xs">===</div>
+                <span class="vertical-text text-white font-bold tracking-widest text-lg select-none">
+                    ${book.shortTitle}
+                </span>
+                <div class="absolute bottom-4 w-full text-center text-white/80 text-sm font-serif">
+                    ${book.id}
+                </div>
+            `;
+
+            // 클릭 이벤트 리스너 추가 (모달 열기)
+            bookElement.addEventListener('click', () => openModal(book));
+            
+            bookshelfContainer.appendChild(bookElement);
+        });
+
+        // 모달 관련 요소들
+        const modal = document.getElementById('modal');
+        const modalBox = document.getElementById('modal-content-box');
+        const closeModalBtn = document.getElementById('close-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalIcon = document.getElementById('modal-icon');
+        const modalBody = document.getElementById('modal-body');
+
+        // 모달 열기 함수
+        function openModal(book) {
+            // 내용 채우기
+            modalTitle.innerHTML = `<span class="mr-2">${book.icon}</span> ${book.title}`;
+            
+            // 표지 이미지가 있는 경우와 없는 경우 레이아웃 분리
+            if (book.coverUrl) {
+                modalBody.innerHTML = `
+                    <div class="flex flex-col sm:flex-row gap-6">
+                        <div class="w-full sm:w-1/3 flex-shrink-0">
+                            <img src="${book.coverUrl}" alt="책 표지" class="w-full rounded-md shadow-md border border-gray-200 object-cover" onerror="this.src='https://via.placeholder.com/300x450?text=표지+없음'">
+                        </div>
+                        <div class="w-full sm:w-2/3">
+                            ${book.content}
+                        </div>
+                    </div>
+                `;
+            } else {
+                modalBody.innerHTML = book.content;
+            }
+
+            // 모달 표시 (애니메이션)
+            modal.classList.remove('hidden');
+            // 약간의 딜레이를 주어 transition이 적용되게 함
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalBox.classList.remove('scale-95');
+                modalBox.classList.add('scale-100');
+            }, 10);
+            
+            // 배경 스크롤 방지
+            document.body.style.overflow = 'hidden';
+        }
+
+        // 모달 닫기 함수
+        function closeModal() {
+            modal.classList.add('opacity-0');
+            modalBox.classList.remove('scale-100');
+            modalBox.classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300); // transition 시간과 맞춤
+
+            // 배경 스크롤 복구
+            document.body.style.overflow = 'auto';
+        }
+
+        // 이벤트 리스너 등록
+        closeModalBtn.addEventListener('click', closeModal);
+        
+        // 새로 만든 기획 의도 버튼 클릭 이벤트 추가
+        document.getElementById('btn-intention').addEventListener('click', () => {
+            openModal(intentionData);
+        });
+        
+        // 모달 바깥 영역(검은 배경) 클릭 시 닫기
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+
+        // ESC 키 누르면 닫기
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
